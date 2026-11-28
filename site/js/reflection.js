@@ -2,7 +2,7 @@ import { choosePressed, el, field, setPressed } from './dom.js';
 import { PRACTICE_DURATIONS, formatPracticeDuration, scheduledMinutes } from './practice-duration.js';
 import { FEELS, feelMeta, feelPhrase, feelPicker } from './feel.js';
 import { closeSheet, openSheet } from './sheet.js';
-import { saveReflection } from './store.js';
+import { saveReflection, toggleCompletion } from './store.js';
 
 export const PRACTICE_TYPES = [
   ['one_to_one', '1:1 coaching'],
@@ -25,8 +25,26 @@ export const FOCUS_CHIPS = [
 
 export function cricketKind(categoryId) {
   if (categoryId === 'cricket-practice') return 'practice';
-  if (categoryId === 'cricket-games') return 'game';
+  if (categoryId === 'cricket-games' || categoryId === 'tournament') return 'game';
   return null;
+}
+
+function reflectionLede(spec) {
+  if (spec.categoryId === 'tournament') return "How did today's game go?";
+  return spec.label || 'Quick note. Skip if you are walking to the car.';
+}
+
+function alreadyChecked(ctx, spec) {
+  if (!spec.itemType) return false;
+  return (ctx.completions || []).some((row) => row.person_id === spec.personId
+    && row.item_type === spec.itemType
+    && row.item_id === spec.itemId
+    && row.occurrence_on === spec.occurrenceOn
+    && row.completed_at);
+}
+
+function kidCanWrite(ctx, personId) {
+  return ctx.profile?.role === 'kid' && ctx.profile.id === personId;
 }
 
 export function findReflection(reflections, { personId, itemId, occurrenceOn }) {
@@ -149,11 +167,23 @@ export function openReflection(ctx, spec, existing) {
       class: 'stack',
       onsubmit: async (event) => {
         event.preventDefault();
-        await saveReflection(payload());
+        const body = payload();
+        if (!body.completion_id && spec.itemType && kidCanWrite(ctx, spec.personId) && !alreadyChecked(ctx, spec)) {
+          const saved = await toggleCompletion({
+            personId: spec.personId,
+            itemType: spec.itemType,
+            itemId: spec.itemId,
+            occurrenceOn: spec.occurrenceOn,
+            done: true,
+            silent: true,
+          });
+          if (saved?.id) body.completion_id = saved.id;
+        }
+        await saveReflection(body);
         closeSheet();
       },
     });
-    stack.append(el('p', { class: 'lede' }, spec.label || 'Quick note. Skip if you are walking to the car.'));
+    stack.append(el('p', { class: 'lede', 'data-testid': 'reflection-lede' }, reflectionLede(spec)));
     if (kind === 'practice') {
       stack.append(el('p', { class: 'field-label' }, 'What kind of session?'));
       const types = el('div', { class: 'choice-row' });
