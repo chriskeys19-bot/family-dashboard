@@ -2,6 +2,7 @@
 import './week.js';
 import './calendar.js';
 import './recap.js';
+import './catchup.js';
 import './boost.js';
 import './checkin.js';
 import './schedule.js';

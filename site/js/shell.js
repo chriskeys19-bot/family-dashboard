@@ -23,7 +23,7 @@ import {
 import { formatLongDate, formatRangeLabel, getRange } from './time.js';
 import { CONFIG } from './config.js';
 
-const COLLAPSIBLE = new Set(['recap', 'schedule', 'nutrition', 'training', 'needs', 'notes']);
+const COLLAPSIBLE = new Set(['recap', 'catchup', 'schedule', 'nutrition', 'training', 'needs', 'notes']);
 const openSections = new Set();
 
 const RANGES = [

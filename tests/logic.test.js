@@ -10,6 +10,7 @@ import { assembleJournal } from '../site/js/journal.js';
 import { activityFactor, ageOn, goalWriteup, mifflinMale } from '../site/js/goal-note.js';
 import { feetInchesToCm, formatHeight, hasMeasurementThisMonth, latestMeasurement } from '../site/js/measure.js';
 import { buildRecap } from '../site/js/recap.js';
+import { catchupOccurrences, catchupStart } from '../site/js/catchup.js';
 import { eventTouchesDay, formatRangeLabel, getRange, zonedWallTime } from '../site/js/time.js';
 
 const seed = JSON.parse(readFileSync('site/data/seed.json', 'utf8'));
@@ -257,6 +258,38 @@ test('oct 30 meal estimates stay one serving each', () => {
   assert.equal(varun.calories, 780);
   assert.equal(varun.protein_g, 20);
   assert.ok(varun.calories < 1200);
+});
+
+test('catch-up keeps seven days of cricket and one row per tournament day', () => {
+  assert.equal(catchupStart('2026-11-08'), '2026-11-01');
+  const onNov8 = catchupOccurrences({
+    personId: 'yuvan',
+    events: seed.events,
+    reflections: [],
+    todayISO: '2026-11-08',
+  });
+  const ids = onNov8.pending.map((row) => `${row.event.id}@${row.occurrenceOn}`);
+  assert.ok(ids.includes('game-2026-11-01-yuvan-indus-conquest-vs-strikers-white@2026-11-01'));
+  assert.equal(ids.some((id) => id.includes('2026-10-31') || id.includes('2026-10-30')), false);
+  assert.equal(onNov8.pending.some((row) => row.event.people?.length === 1 && row.event.people[0] === 'varun'), false);
+
+  const onNov22 = catchupOccurrences({
+    personId: 'yuvan',
+    events: seed.events,
+    reflections: [{
+      person_id: 'yuvan',
+      event_id: 'tourn-2026-11-21-yuvan-amlca-u15-top-8-msca-blazers',
+      occurrence_on: '2026-11-21',
+    }],
+    todayISO: '2026-11-22',
+  });
+  const tourn = onNov22.pending
+    .filter((row) => row.event.category_id === 'tournament')
+    .map((row) => row.occurrenceOn);
+  assert.deepEqual(tourn, ['2026-11-22']);
+  assert.equal(onNov22.noted.some((row) => row.occurrenceOn === '2026-11-21' && row.event.category_id === 'tournament'), true);
+  assert.equal(onNov22.pending.some((row) => row.occurrenceOn === '2026-11-23'), false);
+  assert.equal(onNov22.pending.some((row) => row.event.id.startsWith('tourn-2026-11-21-varun')), false);
 });
 
 test('the public site folder has no family photos', () => {

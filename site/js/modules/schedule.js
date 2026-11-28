@@ -1,5 +1,5 @@
 import { checkoffStack, eventOccurrenceOn } from '../checkoff.js';
-import { findReflection, openReflection, reflectionBlurb } from '../reflection.js';
+import { cricketKind, findReflection, openReflection, reflectionBlurb } from '../reflection.js';
 import { el, field, safeColor } from '../dom.js';
 import { iconEl } from '../icons.js';
 import { chooseKid } from '../kids.js';
@@ -278,7 +278,7 @@ function renderCard(item, ctx, overlaps) {
       && row.item_id === spec.itemId
       && row.occurrence_on === spec.occurrenceOn
       && row.completed_at);
-    if (ctx.profile.role === 'kid' && ctx.profile.id === spec.personId && checked && (spec.categoryId === 'cricket-practice' || spec.categoryId === 'cricket-games')) {
+    if (ctx.profile.role === 'kid' && ctx.profile.id === spec.personId && checked && cricketKind(spec.categoryId)) {
       card.append(el('button', {
         type: 'button',
         class: 'btn ghost',
