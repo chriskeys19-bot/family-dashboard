@@ -4,6 +4,9 @@ import test from 'node:test';
 import {
   buildMonthGrid,
   calendarItems,
+  calendarOccurrenceOn,
+  calendarReflectionKids,
+  canReflectOnCalendarDay,
   dayDots,
   eventTimeLabel,
   eventsOnDay,
@@ -11,6 +14,7 @@ import {
   legendCategories,
   monthTitle,
   shiftMonth,
+  visibleEventNotes,
 } from '../site/js/calendar.js';
 
 const seed = JSON.parse(readFileSync('site/data/seed.json', 'utf8'));
@@ -145,4 +149,64 @@ test('kids do not see a category hidden from them, and requests join the day', (
 test('legend follows category order and skips unused types', () => {
   const labels = legendCategories(itemsFor(ben), seed.categories).map((category) => category.label);
   assert.deepEqual(labels, ['Cricket Games', 'Cricket Practice', 'Gym', 'Tournament', 'Academics']);
+});
+
+test('event notes show scores and skip recurring labels', () => {
+  assert.equal(visibleEventNotes('League — Seattle Sonics 150/5. Seattle Sonics won by 9 Runs.'), 'League — Seattle Sonics 150/5. Seattle Sonics won by 9 Runs.');
+  assert.equal(visibleEventNotes('Game window includes 1 hour warm-up.'), 'Game window includes 1 hour warm-up.');
+  assert.equal(visibleEventNotes('Details TBD.'), 'Details TBD.');
+  assert.equal(visibleEventNotes('Recurring Wed.'), '');
+  assert.equal(visibleEventNotes(''), '');
+  assert.equal(visibleEventNotes(null), '');
+});
+
+test('UTC all-day WJL games stay on the Pacific date and can take a reflection', () => {
+  const wjl = {
+    id: 'game-2026-12-16-yuvan-wjl-london-house-kings',
+    title: '2026 WJL U15: Seattle Sonics vs London House Kings (Lost by 4 wkts)',
+    starts_at: '2026-12-16T08:00:00+00:00',
+    ends_at: '2026-12-17T08:00:00+00:00',
+    all_day: true,
+    multi_day: false,
+    location: '',
+    people: ['yuvan'],
+    category_id: 'cricket-games',
+    status: 'confirmed',
+    notes: 'League — Seattle Sonics 162/6 (20/20 OV) vs London House Kings 163/6 (19.5/20 OV). London House Kings won by 4 Wickets.',
+  };
+  const items = calendarItems({
+    events: [...seed.events, wjl],
+    requests: [],
+    categories: seed.categories,
+    profile: yuvan,
+    focusPersonId: 'yuvan',
+  });
+  assert.equal(eventsOnDay(items, '2026-12-15').some((item) => item.id === wjl.id), false);
+  assert.equal(eventsOnDay(items, '2026-12-16').some((item) => item.id === wjl.id), true);
+  assert.equal(eventsOnDay(items, '2026-12-17').some((item) => item.id === wjl.id), false);
+  assert.equal(eventTimeLabel(wjl), 'All day');
+  assert.equal(calendarOccurrenceOn(wjl, '2026-12-16'), '2026-12-16');
+  assert.equal(canReflectOnCalendarDay(wjl, '2026-12-16', '2026-12-28'), true);
+  assert.equal(canReflectOnCalendarDay(wjl, '2026-12-16', '2026-12-15'), false);
+  assert.equal(canReflectOnCalendarDay(wjl, '2026-12-17', '2026-12-28'), false);
+  assert.deepEqual(calendarReflectionKids(wjl, { people: seed.people, profile: yuvan }).map((kid) => kid.id), ['yuvan']);
+  assert.deepEqual(calendarReflectionKids(wjl, { people: seed.people, profile: varun }).map((kid) => kid.id), []);
+  assert.deepEqual(calendarReflectionKids(wjl, { people: seed.people, profile: ben, focusPersonId: null }).map((kid) => kid.id), ['yuvan']);
+});
+
+test('calendar reflections cover past cricket days, including tournaments, and skip future days', () => {
+  const game = seed.events.find((event) => event.id === 'game-2026-11-01-yuvan-indus-conquest-vs-strikers-white');
+  const practice = seed.events.find((event) => event.id === 'practice-cheetahs-2026-12-16');
+  const school = seed.events.find((event) => event.id === 'academics-rsm-2026-12-17');
+  const tournament = seed.events.find((event) => event.id === 'tourn-2026-11-21-yuvan-amlca-u15-top-8-msca-blazers');
+  const allDay = seed.events.find((event) => event.id === 'game-2026-12-20-yuvan-tbd');
+  assert.equal(canReflectOnCalendarDay(game, '2026-11-01', '2026-12-28'), true);
+  assert.equal(canReflectOnCalendarDay(practice, '2026-12-16', '2026-12-28'), true);
+  assert.equal(canReflectOnCalendarDay(school, '2026-12-17', '2026-12-28'), false);
+  assert.equal(calendarOccurrenceOn(tournament, '2026-11-22'), '2026-11-22');
+  assert.equal(canReflectOnCalendarDay(tournament, '2026-11-22', '2026-11-22'), true);
+  assert.equal(canReflectOnCalendarDay(tournament, '2026-11-23', '2026-11-22'), false);
+  assert.equal(calendarOccurrenceOn(allDay, '2026-12-20'), '2026-12-20');
+  assert.equal(canReflectOnCalendarDay(allDay, '2026-12-20', '2026-12-20'), true);
+  assert.equal(eventsOnDay(itemsFor(yuvan), '2026-12-21').some((item) => item.id === allDay.id), false);
 });
