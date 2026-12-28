@@ -1,5 +1,6 @@
 import { WEEKDAY_LABELS, buildMonthGrid, monthTitle } from './calendar.js';
 import { el } from './dom.js';
+import { closeSheet, openSheet } from './sheet.js';
 import {
   TOURNAMENT_AS_OF,
   TOURNAMENT_MARKS,
@@ -7,9 +8,9 @@ import {
   beforeYearItems,
   defaultTournamentPlayer,
   groupedTournaments,
+  itemsInMonth,
   itemsOnCalendarDay,
   markForItem,
-  monthNotes,
   playerLabel,
   startLabelOnDay,
   statusMeta,
@@ -17,7 +18,6 @@ import {
 
 let layout = 'calendar';
 let selectedISO = null;
-let selectedItemId = null;
 
 function peopleLine(item, people) {
   const label = item.family || !item.people?.length ? 'Family' : playerLabel(item.people, people);
@@ -93,9 +93,13 @@ function renderCard(item, ctx, playerId) {
   return card;
 }
 
-function dayLabel(iso, items) {
+function dateHeading(iso) {
   const [y, m, d] = iso.split('-').map(Number);
-  const when = `${monthTitle(y, m).replace(` ${y}`, '')} ${d}, ${y}`;
+  return `${monthTitle(y, m).replace(` ${y}`, '')} ${d}, ${y}`;
+}
+
+function dayLabel(iso, items) {
+  const when = dateHeading(iso);
   if (!items.length) return `${when}, nothing marked`;
   return `${when}, ${items.map((item) => item.title).join(', ')}`;
 }
@@ -119,18 +123,6 @@ function renderYearMonth(month, playerId, onPickDay, onPickItem) {
     'data-testid': `tourn-month-${month}`,
   });
   card.append(el('h3', { class: 'cal-title' }, monthTitle(2027, month)));
-  const notes = monthNotes(month, playerId);
-  for (const item of notes) {
-    const mark = markForItem(item);
-    card.append(el('button', {
-      type: 'button',
-      class: 'tourn-month-note',
-      'data-testid': `tourn-month-note-${item.id}`,
-      onclick: () => onPickItem(item.id, null),
-    },
-    el('i', { class: 'cal-dot', style: `background:${mark.color}`, 'aria-hidden': 'true' }),
-    `${item.title} · ${item.when}`));
-  }
   const grid = el('div', {
     class: 'cal-grid tourn-year-grid',
     role: 'grid',
@@ -170,26 +162,47 @@ function renderYearMonth(month, playerId, onPickDay, onPickItem) {
     bars));
   }
   card.append(grid);
+  const list = el('div', { class: 'tourn-month-events', 'data-testid': `tourn-month-events-${month}` });
+  const rows = itemsInMonth(month, playerId);
+  if (!rows.length) {
+    list.append(el('p', { class: 'tourn-month-empty' }, 'No dated events'));
+  }
+  for (const item of rows) {
+    const mark = markForItem(item);
+    list.append(el('button', {
+      type: 'button',
+      class: 'tourn-month-event',
+      'data-testid': `tourn-month-event-${month}-${item.id}`,
+      onclick: () => onPickItem(item),
+    },
+    el('i', { class: 'cal-dot', style: `background:${mark.color}`, 'aria-hidden': 'true' }),
+    el('span', { class: 'tourn-month-event-copy' },
+      el('span', { class: 'tourn-month-event-name' }, item.title),
+      el('span', { class: 'tourn-month-event-when' }, item.when))));
+  }
+  card.append(list);
   return card;
 }
 
-function renderDetail(ctx, playerId, items, heading) {
-  const card = el('article', {
-    class: 'card cal-detail tourn-detail',
-    'data-testid': 'tourn-detail',
-    'aria-live': 'polite',
+function openDetails(ctx, playerId, items, heading, iso = null) {
+  selectedISO = iso;
+  openSheet({
+    title: heading,
+    placement: 'bottom',
+    testid: 'tourn-detail',
+    render(body) {
+      body.classList.add('tourn-detail');
+      if (!items.length) {
+        body.append(el('p', { class: 'empty' }, 'Nothing marked this day.'));
+        return;
+      }
+      for (const item of items) {
+        const start = iso ? startLabelOnDay(item, iso) : '';
+        if (start) body.append(el('p', { class: 'event-when' }, start));
+        body.append(renderCard(item, ctx, playerId));
+      }
+    },
   });
-  card.append(el('p', { class: 'cal-kicker', 'data-testid': 'tourn-detail-heading' }, heading));
-  if (!items.length) {
-    card.append(el('p', { class: 'empty' }, 'Nothing marked this day.'));
-    return card;
-  }
-  for (const item of items) {
-    const start = selectedISO ? startLabelOnDay(item, selectedISO) : '';
-    if (start) card.append(el('p', { class: 'event-when' }, start));
-    card.append(renderCard(item, ctx, playerId));
-  }
-  return card;
 }
 
 function renderList(ctx, playerId) {
@@ -211,18 +224,8 @@ function renderList(ctx, playerId) {
   return wrap;
 }
 
-function selectedItems(playerId) {
-  if (selectedItemId) {
-    const item = groupedTournaments(playerId)
-      .flatMap((group) => group.items)
-      .find((entry) => entry.id === selectedItemId);
-    return item ? [item] : [];
-  }
-  if (selectedISO) return itemsOnCalendarDay(selectedISO, playerId);
-  return [];
-}
-
 export function renderTournamentsView(ctx, host, { playerId, onPlayer } = {}) {
+  closeSheet();
   const selected = playerId || defaultTournamentPlayer(ctx.profile, ctx.focusPersonId);
   const wrap = el('div', { class: 'tourn', 'data-testid': 'tournaments-view' });
   wrap.append(el('p', { class: 'lede tourn-asof', 'data-testid': 'tournaments-asof' },
@@ -275,18 +278,17 @@ export function renderTournamentsView(ctx, host, { playerId, onPlayer } = {}) {
     wrap.append(block);
   }
 
-  const redraw = () => renderTournamentsView(ctx, host, { playerId: selected, onPlayer });
   const pickDay = (iso) => {
     selectedISO = iso;
-    selectedItemId = null;
-    redraw();
-    host.querySelector('[data-testid="tourn-detail"]')?.scrollIntoView({ block: 'nearest' });
+    for (const day of host.querySelectorAll('.tourn-day')) {
+      const on = day.getAttribute('data-testid') === `tourn-day-${iso}`;
+      day.classList.toggle('is-selected', on);
+      day.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    openDetails(ctx, selected, itemsOnCalendarDay(iso, selected), dateHeading(iso), iso);
   };
-  const pickItem = (itemId, iso) => {
-    selectedItemId = itemId;
-    selectedISO = iso;
-    redraw();
-    host.querySelector('[data-testid="tourn-detail"]')?.scrollIntoView({ block: 'nearest' });
+  const pickItem = (item) => {
+    openDetails(ctx, selected, [item], item.when, null);
   };
 
   if (layout === 'list') {
@@ -308,17 +310,8 @@ export function renderTournamentsView(ctx, host, { playerId, onPlayer } = {}) {
     year.append(renderYearMonth(month, selected, pickDay, pickItem));
   }
   wrap.append(year);
-
-  if (selectedISO || selectedItemId) {
-    const items = selectedItems(selected);
-    const heading = selectedItemId
-      ? (items[0]?.title || 'Tournament details')
-      : dayLabel(selectedISO, items).replace(/, nothing marked$/, '');
-    wrap.append(renderDetail(ctx, selected, items, heading));
-  } else {
-    wrap.append(el('p', { class: 'empty', 'data-testid': 'tourn-detail-hint' },
-      'Tap a marked day to see the full details.'));
-  }
+  wrap.append(el('p', { class: 'empty', 'data-testid': 'tourn-detail-hint' },
+    'Tap a day or event name to see the full details.'));
 
   host.replaceChildren(wrap);
 }

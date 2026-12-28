@@ -9,6 +9,7 @@ import {
   groupedTournaments,
   itemCalendarDays,
   itemsForPlayer,
+  itemsInMonth,
   itemsOnCalendarDay,
   monthNotes,
   tournamentCatalog,
@@ -84,6 +85,13 @@ test('calendar placement uses only verified dates and does not invent spans', ()
   assert.equal(itemsOnCalendarDay('2027-03-07').some((item) => item.id === 'hypl-ncca-winter'), false);
   assert.equal(itemsOnCalendarDay('2027-01-10', 'varun').some((item) => item.id === 'yuvan-jan-10'), false);
   assert.equal(TOURNAMENT_DEADLINES[0].calendar.kind, 'before-year');
+  assert.deepEqual(itemsInMonth(2).map((item) => item.id), [
+    'houston-presidents-day',
+    'hypl-spring-super',
+    'hypl-ncca-winter',
+  ]);
+  assert.equal(itemsInMonth(6).some((item) => item.id === 'afcl-2027'), true);
+  assert.equal(itemsInMonth(1).some((item) => item.id === 'titans-u16-roster'), false);
 });
 
 test('default player filter follows the signed-in view', () => {

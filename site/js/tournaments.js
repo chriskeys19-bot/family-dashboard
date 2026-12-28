@@ -351,6 +351,20 @@ export function monthNotes(month, playerId = 'all') {
     .filter((item) => item.calendar?.kind === 'month' && item.calendar.month === month);
 }
 
+export function itemsInMonth(month, playerId = 'all') {
+  const prefix = `2027-${String(month).padStart(2, '0')}`;
+  const seen = new Set();
+  const rows = [];
+  for (const item of itemsForPlayer(tournamentCatalog(), playerId)) {
+    const inMonth = itemCalendarDays(item).some((iso) => iso.startsWith(prefix))
+      || (item.calendar?.kind === 'month' && item.calendar.month === month);
+    if (!inMonth || seen.has(item.id)) continue;
+    seen.add(item.id);
+    rows.push(item);
+  }
+  return rows;
+}
+
 export function beforeYearItems(playerId = 'all') {
   return itemsForPlayer(tournamentCatalog(), playerId)
     .filter((item) => item.calendar?.kind === 'before-year');
