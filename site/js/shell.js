@@ -22,6 +22,8 @@ import {
 } from './store.js';
 import { formatLongDate, formatRangeLabel, getRange } from './time.js';
 import { CONFIG } from './config.js';
+import { defaultTournamentPlayer } from './tournaments.js';
+import { renderTournamentsView } from './tournaments-view.js';
 
 const COLLAPSIBLE = new Set(['recap', 'catchup', 'schedule', 'nutrition', 'training', 'needs', 'notes']);
 const openSections = new Set();
@@ -36,6 +38,8 @@ let bundle = null;
 let profileId = null;
 let rangeId = '3d';
 let tab = 'all';
+let boardView = 'home';
+let tournamentPlayer = 'all';
 let refreshToken = 0;
 
 function sectionOpen(moduleId) {
@@ -138,6 +142,8 @@ function renderGate(message = '') {
         profileId = null;
         writeProfile(null);
         tab = 'all';
+        boardView = 'home';
+        tournamentPlayer = 'all';
         bundle = null;
         await enterBoard();
       } catch (err) {
@@ -185,6 +191,8 @@ function signOut() {
   lock();
   bundle = null;
   profileId = null;
+  boardView = 'home';
+  tournamentPlayer = 'all';
   renderGate();
 }
 
@@ -212,6 +220,7 @@ async function enterBoard() {
     profileId = person.id;
     writeProfile(person.id);
     tab = 'all';
+    tournamentPlayer = defaultTournamentPlayer(person, null);
     renderDashboard();
     return;
   }
@@ -235,6 +244,8 @@ function renderPicker() {
         profileId = person.id;
         writeProfile(person.id);
         tab = 'all';
+        boardView = 'home';
+        tournamentPlayer = defaultTournamentPlayer(person, null);
         renderDashboard();
       },
     },
@@ -274,13 +285,37 @@ function renderDashboard() {
       el('button', { type: 'button', class: 'btn ghost', 'data-testid': 'lock', onclick: () => signOut() }, 'Lock'),
     );
   }
+  const viewTabs = el('div', {
+    class: 'segment view-tabs',
+    role: 'group',
+    'aria-label': 'Board view',
+    'data-testid': 'view-tabs',
+  });
+  for (const option of [{ id: 'home', label: 'Home' }, { id: 'tournaments', label: '2027 Tournaments' }]) {
+    const on = boardView === option.id;
+    viewTabs.append(el('button', {
+      type: 'button',
+      class: on ? 'is-on' : '',
+      'aria-pressed': on ? 'true' : 'false',
+      'data-testid': `view-${option.id}`,
+      onclick: () => {
+        boardView = option.id;
+        if (option.id === 'tournaments') {
+          tournamentPlayer = defaultTournamentPlayer(current, focusPersonId());
+        }
+        renderDashboard();
+      },
+    }, option.label));
+  }
+
   const header = el('header', { class: 'topbar' },
     el('div', { class: 'topbar-row' },
       el('div', {},
         el('p', { class: 'eyebrow' }, 'Home Board'),
         el('h1', { class: 'who' }, current.name)),
       topActions),
-    el('p', { class: 'today' }, formatLongDate(ctx.now)));
+    el('p', { class: 'today' }, formatLongDate(ctx.now)),
+    viewTabs);
 
   const ranges = el('div', { class: 'segment', role: 'group', 'aria-label': 'Time range' });
   for (const range of RANGES) {
@@ -302,8 +337,33 @@ function renderDashboard() {
       ? (ctx.people.find((person) => person.id === ctx.focusPersonId)?.name || '')
       : 'Whole family';
 
-  const screen = el('div', { class: 'dashboard', 'data-testid': 'dashboard' });
-  screen.append(header, renderFamilyBanner(), ranges, el('p', { class: 'range-label', 'data-testid': 'range-label' }, formatRangeLabel(ctx.range)));
+  const screen = el('div', {
+    class: boardView === 'tournaments' ? 'dashboard is-tournaments' : 'dashboard',
+    'data-testid': 'dashboard',
+    'data-view': boardView,
+  });
+  screen.append(header);
+
+  if (boardView === 'tournaments') {
+    screen.append(el('p', { class: 'scope-note', 'data-testid': 'scope-note' }, '2027 Tournaments'));
+    const host = el('div', { class: 'modules', 'data-testid': 'module-tournaments' });
+    renderTournamentsView(ctx, host, {
+      playerId: tournamentPlayer,
+      onPlayer: (next) => {
+        tournamentPlayer = next;
+        renderDashboard();
+      },
+    });
+    screen.append(host);
+    screen.append(el('p', {
+      class: 'mode-banner',
+      'data-testid': 'mode-banner',
+    }, ctx.mode === 'demo' ? 'Demo · this browser only' : 'Connected'));
+    mount(screen);
+    return;
+  }
+
+  screen.append(renderFamilyBanner(), ranges, el('p', { class: 'range-label', 'data-testid': 'range-label' }, formatRangeLabel(ctx.range)));
   screen.append(el('p', { class: 'scope-note', 'data-testid': 'scope-note' }, scope));
 
   if (current.role === 'parent' && !kidIdentity()) {
