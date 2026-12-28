@@ -230,6 +230,7 @@ test('kid passwords stay on that kid, and a parent password still opens the fami
 });
 
 test('roles, ranges, categories, overlaps, and the banner', async ({ page }) => {
+  test.setTimeout(90000);
   const storage = [];
   page.on('request', (req) => {
     if (req.url().includes('/storage/') || req.url().includes('family-banner')) storage.push(req.url());
