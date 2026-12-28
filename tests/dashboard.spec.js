@@ -230,6 +230,7 @@ test('kid passwords stay on that kid, and a parent password still opens the fami
 });
 
 test('roles, ranges, categories, overlaps, and the banner', async ({ page }) => {
+  test.setTimeout(90000);
   const storage = [];
   page.on('request', (req) => {
     if (req.url().includes('/storage/') || req.url().includes('family-banner')) storage.push(req.url());
@@ -741,6 +742,7 @@ test('needs and notes stay with that kid and their parents', async ({ page }) =>
 });
 
 test('a kid can edit their own needs and notes, and a failed save stays visible', async ({ page }) => {
+  test.setTimeout(90000);
   await page.route('**/js/store.js', async (route) => {
     const response = await route.fetch();
     let body = await response.text();

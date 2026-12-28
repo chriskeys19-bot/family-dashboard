@@ -53,7 +53,7 @@ export function findReflection(reflections, { personId, itemId, occurrenceOn }) 
     && row.occurrence_on === occurrenceOn) || null;
 }
 
-export function reflectionBlurb(row) {
+export function reflectionBlurb(row, { testid } = {}) {
   const bits = [];
   if (row.kind === 'practice' && row.session_type) {
     bits.push(PRACTICE_TYPES.find(([id]) => id === row.session_type)?.[1] || row.session_type);
@@ -78,7 +78,7 @@ export function reflectionBlurb(row) {
   if (feel) bits.push(feel);
   const node = el('div', {
     class: 'reflection-blurb',
-    'data-testid': `reflection-${row.event_id}-${row.person_id}`,
+    'data-testid': testid || `reflection-${row.event_id}-${row.person_id}`,
   });
   if (bits.length) node.append(el('p', {}, bits.join(' · ')));
   if (row.learned) node.append(el('p', { class: 'event-notes' }, row.learned));

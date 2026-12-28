@@ -2,6 +2,9 @@ import {
   WEEKDAY_LABELS,
   buildMonthGrid,
   calendarItems,
+  calendarOccurrenceOn,
+  calendarReflectionKids,
+  canReflectOnCalendarDay,
   dayDots,
   eventTimeLabel,
   eventsOnDay,
@@ -11,9 +14,11 @@ import {
   monthTitle,
   personColor,
   shiftMonth,
+  visibleEventNotes,
 } from '../calendar.js';
 import { el, safeColor } from '../dom.js';
 import { STATUS_LABELS } from '../labels.js';
+import { findReflection, openReflection, reflectionBlurb } from '../reflection.js';
 import { registerModule } from '../registry.js';
 import { dayBounds, formatISODate, formatLongDate, zonedYMD } from '../time.js';
 
@@ -59,6 +64,61 @@ function dayLabel(iso, dots, people, showKids) {
   return `${when}, ${parts.join(', ')}`;
 }
 
+function reflectionSpec(item, personId, occurrenceOn) {
+  return {
+    personId,
+    itemType: 'event',
+    itemId: item.id,
+    occurrenceOn,
+    categoryId: item.category_id,
+    label: item.title,
+  };
+}
+
+function reflectionBlock(ctx, item) {
+  const today = formatISODate(ctx.now);
+  if (!canReflectOnCalendarDay(item, selectedISO, today)) return null;
+  const occurrenceOn = calendarOccurrenceOn(item, selectedISO);
+  const kids = calendarReflectionKids(item, {
+    people: ctx.people,
+    profile: ctx.profile,
+    focusPersonId: ctx.focusPersonId,
+  });
+  if (!kids.length) return null;
+  const wrap = el('div', { class: 'cal-reflect-stack' });
+  const labelWho = ctx.profile?.role === 'parent';
+  for (const kid of kids) {
+    const spec = reflectionSpec(item, kid.id, occurrenceOn);
+    const found = findReflection(ctx.reflections, spec);
+    const kidCanEdit = ctx.profile?.role === 'kid' && ctx.profile.id === kid.id;
+    if (!found && !kidCanEdit) continue;
+    const block = el('div', {
+      class: 'cal-reflect',
+      'data-testid': `calendar-reflect-${item.id}-${kid.id}-${occurrenceOn}`,
+    });
+    if (found) {
+      if (labelWho) {
+        block.append(el('p', { class: 'cal-reflect-who' }, `${kid.name}'s reflection`));
+      }
+      block.append(reflectionBlurb(found, {
+        testid: `calendar-reflection-${item.id}-${kid.id}-${occurrenceOn}`,
+      }));
+    }
+    if (kidCanEdit) {
+      block.append(el('button', {
+        type: 'button',
+        class: 'btn ghost',
+        'data-testid': found
+          ? `calendar-edit-reflection-${item.id}-${kid.id}-${occurrenceOn}`
+          : `calendar-add-reflection-${item.id}-${kid.id}-${occurrenceOn}`,
+        onclick: () => openReflection(ctx, spec, found),
+      }, found ? 'Edit reflection' : 'Add reflection'));
+    }
+    wrap.append(block);
+  }
+  return wrap.childElementCount ? wrap : null;
+}
+
 function detailCard(ctx, items) {
   const card = el('article', {
     class: 'card cal-detail',
@@ -86,6 +146,7 @@ function detailCard(ctx, items) {
       ? el('span', { class: 'cal-status' }, STATUS_LABELS[item.status] || item.status)
       : null;
     const names = showKids ? kidNames(item, ctx.people) : [];
+    const notes = visibleEventNotes(item.notes);
     list.append(el('div', {
       class: 'cal-event',
       'data-testid': `calendar-event-${item.id}`,
@@ -93,8 +154,13 @@ function detailCard(ctx, items) {
     el('p', { class: 'cal-event-time' }, eventTimeLabel(item)),
     el('p', { class: 'cal-event-title' }, item.title),
     item.location ? el('p', { class: 'cal-event-where' }, item.location) : null,
+    notes ? el('p', {
+      class: 'cal-event-notes',
+      'data-testid': `calendar-event-notes-${item.id}`,
+    }, notes) : null,
     el('div', { class: 'cal-chip-row' }, chip, status),
-    names.length ? el('p', { class: 'cal-event-who' }, names.join(' · ')) : null));
+    names.length ? el('p', { class: 'cal-event-who' }, names.join(' · ')) : null,
+    reflectionBlock(ctx, item)));
   }
   card.append(list);
   return card;

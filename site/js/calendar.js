@@ -3,7 +3,9 @@
  * Days are Pacific calendar dates. There is no school-day or holiday table,
  * so cells are not tinted by day type.
  */
-import { eventTouchesDay, formatTime } from './time.js';
+import { eventTouchesDay, formatISODate, formatTime } from './time.js';
+
+const CRICKET_CATEGORIES = new Set(['cricket-games', 'cricket-practice', 'tournament']);
 
 export const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -163,4 +165,37 @@ export function eventTimeLabel(item) {
 
 export function kidNames(item, people) {
   return sortedKids(item.people || [], people).map((kid) => kid.name);
+}
+
+/** Hide blank notes and the short “Recurring …” labels already implied by the title. */
+export function visibleEventNotes(notes) {
+  const text = String(notes || '').trim();
+  if (!text || /^Recurring /.test(text)) return '';
+  return text;
+}
+
+/**
+ * Pacific occurrence this calendar day represents.
+ * All-day and timed single-day events use the event’s Pacific start date.
+ * Multi-day tournaments use the selected day.
+ */
+export function calendarOccurrenceOn(item, selectedISO) {
+  if (!item || item.kind === 'request' || item.multi_day) return selectedISO;
+  return formatISODate(item.starts_at);
+}
+
+/** Past or today cricket games, practices, and tournament days can take a reflection. */
+export function canReflectOnCalendarDay(item, selectedISO, todayISO) {
+  if (!item || item.kind === 'request') return false;
+  if (!CRICKET_CATEGORIES.has(item.category_id)) return false;
+  const occurrenceOn = calendarOccurrenceOn(item, selectedISO);
+  if (occurrenceOn !== selectedISO) return false;
+  return occurrenceOn <= todayISO;
+}
+
+export function calendarReflectionKids(item, { people = [], profile, focusPersonId } = {}) {
+  const kids = sortedKids(item.people || [], people);
+  if (profile?.role === 'kid') return kids.filter((kid) => kid.id === profile.id);
+  if (focusPersonId) return kids.filter((kid) => kid.id === focusPersonId);
+  return kids;
 }

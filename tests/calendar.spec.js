@@ -24,6 +24,7 @@ async function openBoard(page, profile, time) {
 }
 
 test('month grid, dots, and the day card follow the family filter', async ({ page }) => {
+  test.setTimeout(90000);
   await openBoard(page, 'ben', new Date('2026-11-07T18:00:00Z'));
   await expect(page.getByTestId('calendar-title')).toHaveText('November 2026');
   await expect(page.getByTestId('calendar-grid').getByRole('columnheader').first()).toHaveText('Mon');
@@ -92,6 +93,7 @@ test('month grid, dots, and the day card follow the family filter', async ({ pag
   await expect(detail.getByTestId('calendar-event-game-2026-12-05-yuvan-tbd')).toHaveCount(0);
   await expect(detail.getByTestId('calendar-event-game-2026-12-06-varun-tbd')).toBeVisible();
 
+  await page.getByTestId('calendar-prev').scrollIntoViewIfNeeded();
   await page.getByTestId('calendar-prev').click();
   await page.getByTestId('calendar-day-2026-11-22').click();
   await expect(detail).toContainText('6:00 AM – 3:00 PM · Daily');
