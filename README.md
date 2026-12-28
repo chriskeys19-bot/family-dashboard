@@ -22,6 +22,8 @@ Time ranges are rolling windows in **America/Los_Angeles**, starting today: 3 da
 
 Parents get the whole family plus Yuvan and Varun tabs. A kid profile shows only that kid’s events, meals, training, recap, and boost. Category sections come from the editable categories list. Multi-day tournaments render once. Overlapping items for the same kid are flagged.
 
+**2027 Tournaments** is a second board view, next to Home, for every signed-in profile (Ben, Sangeetha, Yuvan, and Varun). It lists the Thomas Tournament Calendar verified as of Dec 27, 2026: immediate deadlines, confirmed events, AMLCA placeholders, the watch list, and flagged conflicts. Filter by All, Yuvan, or Varun. Family-wide items stay visible for every player. The calendar is bundled with the site, the same way the daily boost bank is, and it appears only after the password gate. No new table is required.
+
 Yesterday’s recap (top of a kid view, and both kids for a parent) counts what was checked off, meals logged, and training, then offers at most two short suggestions.
 
 Daily boost changes with the Pacific date. Each list is at least 120 entries. A person walks the list in order and does not repeat an entry until the list is exhausted. Yuvan and Varun are offset by one, so they never get the same line on the same day. Parents get a quote, a calm line, and a coaching tip.

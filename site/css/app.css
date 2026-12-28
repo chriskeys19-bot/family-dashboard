@@ -563,6 +563,65 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
 .badge-not_picked { color: #8a4030; background: #f8e6df; }
 .badge-requested { color: #2f3f78; background: #e6eaf8; }
 .badge-handled { color: #5c564c; background: #eeeae2; }
+.badge-deadline { color: #8a4030; background: #f8e6df; }
+.badge-reg_open { color: #8a5a00; background: #f8efd4; }
+.badge-slot_confirmed { color: #1c5c3b; background: #e5f2ea; }
+.badge-registered { color: #1c5c3b; background: #e5f2ea; }
+.badge-deposit_paid { color: #2f3f78; background: #e6eaf8; }
+.badge-amlca_tbd { color: #5c564c; background: #eeeae2; }
+.badge-watch { color: #8a5a00; background: #f8efd4; }
+.badge-conflict { color: #8d2c2c; background: #f8e6df; }
+
+.topbar .view-tabs {
+  padding: 10px 0 0;
+}
+.dashboard.is-tournaments {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+.tourn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tourn-asof { padding: 0 4px; }
+.tourn-filters { padding: 0; }
+.tourn-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scroll-margin-top: 148px;
+}
+.tourn-group-title {
+  font-size: 1.15rem;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+}
+.tourn-card {
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  scroll-margin-top: 148px;
+}
+.tourn-card.is-deadline { box-shadow: inset 3px 0 0 var(--clay); }
+.tourn-card.is-conflict { box-shadow: inset 3px 0 0 #9b2335; }
+.tourn-card.is-relevant { outline: 2px solid rgba(28, 92, 59, 0.28); }
+.tourn-for-you {
+  color: var(--green-deep);
+  font-weight: 600;
+  font-size: 14px;
+}
+.tourn-conflict-days {
+  margin: 4px 0 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.tourn-conflict-days .is-hit {
+  color: #8d2c2c;
+  font-weight: 600;
+}
+.tourn-people { margin-top: 2px; }
 
 .day-block { display: flex; flex-direction: column; gap: 8px; }
 .day-title { font-size: 1.15rem; }
@@ -709,7 +768,11 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   .range-label { padding: 2px 12px 0; }
   .scope-note { padding: 0 12px 2px; }
   .segment { padding: 0 12px; }
+  .topbar .view-tabs { padding: 8px 0 0; }
+  .tourn-filters { padding: 0; }
   .modules { gap: 8px; padding: 4px 8px 0; }
+  .tourn-card { padding: 8px 10px; }
+  .tourn-group-title { font-size: 1.05rem; }
   .module-title, .module-head { font-size: 1.12rem; margin-bottom: 4px; }
   .module-body { gap: 6px; }
   .event, .log-card, .boost-card, .recap-card, .checkin-card, .checkin-latest, .nutrition-summary { padding: 8px 10px; }
