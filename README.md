@@ -30,9 +30,9 @@ Daily boost changes with the Pacific date. Each list is at least 120 entries. A 
 
 ## Photo banner
 
-The Mount Rushmore portrait is **not in this repo** and is **not in the Pages build**. The deploy workflow fails if a JPEG, PNG, or WebP shows up under `site/`.
+The family portrait is **not in this repo** and is **not in the Pages build**. The deploy workflow fails if a JPEG, PNG, or WebP shows up under `site/`.
 
-After a real sign-in, the home view asks Supabase Storage for a one-hour signed URL for the private object `family-banner.jpg` in the bucket `family-media`. The banner is a vertical 3:4 frame (max 420px wide, max 70vh tall) so the upright portrait is shown whole.
+After a real sign-in, the home view asks Supabase Storage for a one-hour signed URL for the private object `family-banner.jpg` in the bucket `family-media`. The banner is a vertical 3:4 frame (max 420px wide, max 70vh tall) so the upright 1200×1600 portrait is shown whole.
 
 Upload steps are in [Supabase setup](#supabase-setup) below. Until that file exists, the live site falls back to the same gradient placeholder.
 
