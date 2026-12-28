@@ -591,7 +591,6 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   gap: 8px;
   scroll-margin-top: 148px;
 }
-.tourn-card { scroll-margin-top: 148px; }
 .tourn-group-title {
   font-size: 1.15rem;
   padding-bottom: 4px;
@@ -602,6 +601,7 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   display: flex;
   flex-direction: column;
   gap: 4px;
+  scroll-margin-top: 148px;
 }
 .tourn-card.is-deadline { box-shadow: inset 3px 0 0 var(--clay); }
 .tourn-card.is-conflict { box-shadow: inset 3px 0 0 #9b2335; }
