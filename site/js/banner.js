@@ -25,7 +25,7 @@ function paintPhoto(banner, url) {
   banner.removeAttribute('role');
   banner.removeAttribute('aria-label');
   const img = el('img', {
-    alt: 'Yuvan and Varun in front of Mount Rushmore',
+    alt: 'Yuvan and Varun with a trophy on a cricket field',
     'data-testid': 'family-banner-photo',
     referrerpolicy: 'no-referrer',
     decoding: 'async',
