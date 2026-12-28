@@ -7,7 +7,11 @@ import {
   TOURNAMENTS,
   defaultTournamentPlayer,
   groupedTournaments,
+  itemCalendarDays,
   itemsForPlayer,
+  itemsInMonth,
+  itemsOnCalendarDay,
+  monthNotes,
   tournamentCatalog,
 } from '../site/js/tournaments.js';
 
@@ -59,6 +63,35 @@ test('player filters keep family items and hide the other kid’s conflicts', ()
   assert.equal(varun.some((item) => item.id === 'ncca-2027'), true);
   assert.equal(varun.some((item) => item.id === 'afcl-2027'), true);
   assert.equal(groupedTournaments('varun').find((group) => group.id === 'conflicts').items.length, 1);
+});
+
+test('calendar placement uses only verified dates and does not invent spans', () => {
+  const ncca = TOURNAMENTS.find((item) => item.id === 'ncca-2027');
+  assert.deepEqual(itemCalendarDays(ncca), ['2027-01-15', '2027-01-23']);
+  assert.equal(itemCalendarDays(ncca).includes('2027-01-16'), false);
+
+  const hypl = TOURNAMENTS.find((item) => item.id === 'hypl-spring-super');
+  assert.deepEqual(itemCalendarDays(hypl), ['2027-02-27', '2027-02-28', '2027-03-06', '2027-03-07']);
+
+  const houston = TOURNAMENTS.find((item) => item.id === 'houston-presidents-day');
+  assert.deepEqual(itemCalendarDays(houston), ['2027-02-13', '2027-02-14', '2027-02-15']);
+
+  const afcl = TOURNAMENTS.find((item) => item.id === 'afcl-2027');
+  assert.deepEqual(itemCalendarDays(afcl), []);
+  assert.equal(monthNotes(6).some((item) => item.id === 'afcl-2027'), true);
+  assert.equal(itemsOnCalendarDay('2027-06-15').some((item) => item.id === 'afcl-2027'), false);
+
+  assert.equal(itemsOnCalendarDay('2027-02-27').some((item) => item.id === 'hypl-ncca-winter'), true);
+  assert.equal(itemsOnCalendarDay('2027-03-07').some((item) => item.id === 'hypl-ncca-winter'), false);
+  assert.equal(itemsOnCalendarDay('2027-01-10', 'varun').some((item) => item.id === 'yuvan-jan-10'), false);
+  assert.equal(TOURNAMENT_DEADLINES[0].calendar.kind, 'before-year');
+  assert.deepEqual(itemsInMonth(2).map((item) => item.id), [
+    'houston-presidents-day',
+    'hypl-spring-super',
+    'hypl-ncca-winter',
+  ]);
+  assert.equal(itemsInMonth(6).some((item) => item.id === 'afcl-2027'), true);
+  assert.equal(itemsInMonth(1).some((item) => item.id === 'titans-u16-roster'), false);
 });
 
 test('default player filter follows the signed-in view', () => {

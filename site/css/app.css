@@ -64,6 +64,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   height: 100%;
+  background-color: var(--paper);
 }
 body {
   margin: 0;
@@ -73,10 +74,12 @@ body {
   font-size: 16px;
   line-height: 1.4;
   color: var(--ink);
-  background:
+  background-color: var(--paper);
+  background-image:
     radial-gradient(1200px 500px at 0% -10%, rgba(28, 92, 59, 0.08), transparent 50%),
-    radial-gradient(900px 420px at 100% 0%, rgba(184, 90, 42, 0.08), transparent 46%),
-    var(--paper);
+    radial-gradient(900px 420px at 100% 0%, rgba(184, 90, 42, 0.08), transparent 46%);
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 }
 body.sheet-open {
   overflow: hidden;
@@ -576,6 +579,7 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   padding: 10px 0 0;
 }
 .dashboard.is-tournaments {
+  width: min(1180px, 100%);
   padding-bottom: calc(32px + env(safe-area-inset-bottom));
 }
 .tourn {
@@ -622,6 +626,88 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   font-weight: 600;
 }
 .tourn-people { margin-top: 2px; }
+.tourn-prior { display: flex; flex-direction: column; gap: 8px; }
+.tourn-year {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.tourn-month { padding: 10px 8px 12px; }
+.tourn-month .cal-title { font-size: 1.15rem; text-align: left; }
+.tourn-year-grid .cal-day,
+.tourn-day {
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 2px 0 3px;
+}
+.tourn-day.is-marked { background: rgba(28, 92, 59, 0.05); }
+.tourn-day:disabled { cursor: default; }
+.tourn-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 10px;
+  padding: 0 1px;
+}
+.tourn-bar {
+  display: block;
+  height: 4px;
+  border-radius: 0;
+}
+.tourn-bar.is-single { border-radius: 99px; margin: 0 3px; }
+.tourn-bar.is-start { border-radius: 99px 0 0 99px; margin-left: 3px; }
+.tourn-bar.is-end { border-radius: 0 99px 99px 0; margin-right: 3px; }
+.tourn-month-events {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tourn-month-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+.tourn-month-event {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.tourn-month-event .cal-dot { margin-top: 5px; }
+.tourn-month-event-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.tourn-month-event-name {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.tourn-month-event-when {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tourn-detail { display: flex; flex-direction: column; gap: 10px; }
+.sheet.sheet-bottom .sheet-title { font-size: 1.35rem; }
+@media (min-width: 900px) {
+  .tourn-year { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tourn-year-grid .cal-day,
+  .tourn-day { min-height: 46px; }
+}
+@media (min-width: 1180px) {
+  .tourn-year { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
 
 .day-block { display: flex; flex-direction: column; gap: 8px; }
 .day-title { font-size: 1.15rem; }
@@ -773,6 +859,9 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   .modules { gap: 8px; padding: 4px 8px 0; }
   .tourn-card { padding: 8px 10px; }
   .tourn-group-title { font-size: 1.05rem; }
+  .tourn-year-grid .cal-day,
+  .tourn-day { min-height: 38px; }
+  .tourn-month { padding: 8px 4px 10px; }
   .module-title, .module-head { font-size: 1.12rem; margin-bottom: 4px; }
   .module-body { gap: 6px; }
   .event, .log-card, .boost-card, .recap-card, .checkin-card, .checkin-latest, .nutrition-summary { padding: 8px 10px; }

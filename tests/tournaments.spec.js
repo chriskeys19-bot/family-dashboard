@@ -41,6 +41,11 @@ async function openTournaments(page) {
   await expect(page.getByTestId('dashboard')).toHaveAttribute('data-view', 'tournaments');
 }
 
+async function openList(page) {
+  await page.getByTestId('tourn-layout-list').click();
+  await expect(page.getByTestId('tournaments-list')).toBeVisible();
+}
+
 test('2027 Tournaments stays behind the password gate', async ({ page }) => {
   await page.clock.install({ time: FIXED });
   await page.goto('/');
@@ -56,19 +61,70 @@ test('every profile can open the 2027 tournament calendar', async ({ page }) => 
     await expect(page.getByTestId('view-tournaments')).toHaveText('2027 Tournaments');
     await openTournaments(page);
     await expect(page.getByTestId('tournaments-asof')).toContainText('Dec 27, 2026');
-    await expect(page.getByTestId('tourn-group-deadlines')).toBeVisible();
-    await expect(page.getByTestId('tourn-ncca-2027')).toBeVisible();
-    await expect(page.getByTestId('tourn-hypl-spring-super')).toBeVisible();
-    await expect(page.getByTestId('tourn-yuvan-jan-10')).toBeVisible();
+    await expect(page.getByTestId('tourn-year')).toBeVisible();
+    await expect(page.getByTestId('tourn-month-1')).toBeVisible();
+    await expect(page.getByTestId('tourn-month-12')).toBeVisible();
     await expect(page.getByTestId('tournament-player-tabs')).toBeVisible();
     await page.getByTestId('lock').click();
     await expect(page.getByLabel('Password')).toBeVisible();
   }
 });
 
+test('year calendar marks verified dates and opens event details', async ({ page }) => {
+  await openBoard(page, 'ben');
+  await openTournaments(page);
+  await expect(page.getByTestId('tourn-layout-calendar')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('tourn-legend')).toContainText('Confirmed / active');
+  await expect(page.getByTestId('tourn-legend')).toContainText('AMLCA placeholder');
+  await expect(page.getByTestId('tourn-legend')).toContainText('Watch list');
+  await expect(page.getByTestId('tourn-legend')).toContainText('Deadline');
+  await expect(page.getByTestId('tourn-legend')).toContainText('Conflict');
+  await expect(page.getByTestId('tourn-before-year')).toContainText('Dec 31, 2026');
+  await expect(page.getByTestId('tourn-day-2027-01-15')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-01-16').locator('.tourn-bar')).toHaveCount(0);
+  await expect(page.getByTestId('tourn-day-2027-01-23')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-02-13')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-02-15')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-02-27')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-02-28')).toHaveAttribute('data-marks', /conflict/);
+  await expect(page.getByTestId('tourn-day-2027-03-06')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-03-07')).toHaveAttribute('data-marks', /active/);
+  await expect(page.getByTestId('tourn-day-2027-03-08').locator('.tourn-bar')).toHaveCount(0);
+  await expect(page.getByTestId('tourn-month-event-6-afcl-2027')).toContainText('AFCL');
+  await expect(page.getByTestId('tourn-month-event-6-afcl-2027')).toContainText('June 2027');
+  await expect(page.getByTestId('tourn-month-event-1-ncca-2027')).toContainText('NCCA 2027 Youth League');
+  await expect(page.getByTestId('tourn-month-event-2-hypl-spring-super')).toContainText('HYPL');
+  await expect(page.getByTestId('tourn-month-event-3-hypl-spring-super')).toContainText('HYPL');
+  await expect(page.getByTestId('tourn-day-2027-06-15').locator('.tourn-bar')).toHaveCount(0);
+  await shot(page, 'tournaments-calendar-year');
+
+  await page.getByTestId('tourn-day-2027-02-27').click();
+  await expect(page.getByTestId('tourn-detail')).toBeVisible();
+  await expect(page.getByTestId('tourn-detail').locator('.sheet-title')).toHaveText('February 27, 2027');
+  await expect(page.getByTestId('tourn-hypl-spring-super')).toBeVisible();
+  await expect(page.getByTestId('tourn-hypl-ncca-winter')).toBeVisible();
+  await expect(page.getByTestId('tourn-detail')).toContainText('Feb 27–28 & Mar 6–7, 2027');
+  await shot(page, 'tournaments-calendar-detail');
+  await page.getByTestId('sheet-close').click();
+  await expect(page.getByTestId('tourn-detail')).toHaveCount(0);
+  await expect(page.getByTestId('tourn-day-2027-02-27')).toBeVisible();
+
+  await page.getByTestId('tourn-month-event-6-afcl-2027').click();
+  await expect(page.getByTestId('tourn-detail').locator('.sheet-title')).toHaveText('June 2027');
+  await expect(page.getByTestId('tourn-afcl-2027')).toContainText('June 2027');
+  await expect(page.getByTestId('tourn-afcl-2027')).toContainText('Dates, location, and details TBD');
+  await page.getByTestId('sheet-close').click();
+
+  await page.getByTestId('tourn-player-varun').click();
+  await expect(page.getByTestId('tourn-day-2027-01-10').locator('.tourn-bar')).toHaveCount(0);
+  await page.getByTestId('tourn-player-yuvan').click();
+  await expect(page.getByTestId('tourn-day-2027-01-10')).toHaveAttribute('data-marks', /conflict/);
+});
+
 test('status badges, grouping, and player filters highlight relevance and conflicts', async ({ page }) => {
   await openBoard(page, 'ben');
   await openTournaments(page);
+  await openList(page);
   await expect(page.getByTestId('tourn-group-deadlines')).toContainText('Immediate Deadlines');
   await expect(page.getByTestId('tourn-group-active')).toContainText('Confirmed / Active');
   await expect(page.getByTestId('tourn-group-amlca')).toContainText('AMLCA Holiday Placeholders');
@@ -144,21 +200,28 @@ export function isDemoMode() { return false; }
   await expect(page.getByTestId('dashboard')).toBeVisible();
   await expect(page.getByTestId('sign-out')).toBeVisible();
   await openTournaments(page);
+  await page.getByTestId('tourn-day-2027-01-15').click();
   await expect(page.getByTestId('tourn-ncca-2027')).toBeVisible();
   await expect(page.getByTestId('tourn-for-you-ncca-2027')).toHaveText('For Varun');
+  await page.getByTestId('sheet-close').click();
   await page.getByTestId('tourn-player-yuvan').click();
-  await expect(page.getByTestId('tourn-yuvan-jan-10')).toBeVisible();
+  await expect(page.getByTestId('tourn-day-2027-01-10')).toHaveAttribute('data-marks', /conflict/);
 });
 
 test('a kid sees the shared calendar and their own relevance marks', async ({ page }) => {
   await openBoard(page, 'yuvan');
   await expect(page.getByTestId('person-tabs')).toHaveCount(0);
   await openTournaments(page);
+  await page.getByTestId('tourn-day-2027-01-15').click();
   await expect(page.getByTestId('tourn-for-you-ncca-2027')).toHaveText('For Yuvan');
+  await page.getByTestId('sheet-close').click();
+  await page.getByTestId('tourn-day-2027-02-27').click();
   await expect(page.getByTestId('tourn-for-you-hypl-spring-super')).toBeVisible();
+  await page.getByTestId('sheet-close').click();
+  await page.getByTestId('tourn-day-2027-01-10').click();
   await expect(page.getByTestId('tourn-yuvan-jan-10')).toBeVisible();
+  await page.getByTestId('sheet-close').click();
   await page.getByTestId('tourn-player-varun').click();
-  await expect(page.getByTestId('tourn-yuvan-jan-10')).toHaveCount(0);
-  await expect(page.getByTestId('tourn-for-you-ncca-2027')).toHaveCount(0);
+  await expect(page.getByTestId('tourn-day-2027-01-10').locator('.tourn-bar')).toHaveCount(0);
   await shot(page, 'tournaments-kid');
 });
