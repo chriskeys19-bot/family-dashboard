@@ -19,6 +19,14 @@ export const TOURNAMENT_GROUPS = [
   { id: 'conflicts', label: 'Calendar Conflicts to Flag' },
 ];
 
+export const TOURNAMENT_MARKS = [
+  { id: 'active', label: 'Confirmed / active', color: '#1c5c3b' },
+  { id: 'amlca', label: 'AMLCA placeholder', color: '#5c564c' },
+  { id: 'watch', label: 'Watch list', color: '#8a5a00' },
+  { id: 'deadline', label: 'Deadline', color: '#b85a2a' },
+  { id: 'conflict', label: 'Conflict', color: '#9b2335' },
+];
+
 export const TOURNAMENT_STATUS = {
   deadline: { id: 'deadline', label: 'Deadline' },
   reg_open: { id: 'reg_open', label: 'Reg Open' },
@@ -43,6 +51,7 @@ export const TOURNAMENT_DEADLINES = [
     family: true,
     status: 'deadline',
     details: [],
+    calendar: { kind: 'before-year', iso: '2026-12-31' },
   },
   {
     id: 'ncca-registration',
@@ -53,6 +62,7 @@ export const TOURNAMENT_DEADLINES = [
     family: false,
     status: 'deadline',
     details: ['$200/team, Zelle youth@nccacricket.org'],
+    calendar: { kind: 'days', days: ['2027-01-05'] },
   },
   {
     id: 'hypl-fee',
@@ -63,6 +73,7 @@ export const TOURNAMENT_DEADLINES = [
     family: false,
     status: 'deadline',
     details: ['$250 late until Jan 15, 6:59 PM PT'],
+    calendar: { kind: 'days', days: ['2027-01-13'] },
   },
 ];
 
@@ -83,6 +94,13 @@ export const TOURNAMENTS = [
       '$200/team (6–8 games incl. balls).',
       'Reg Open (deadline Jan 5).',
     ],
+    calendar: {
+      kind: 'starts',
+      starts: [
+        { iso: '2027-01-15', label: 'U15 start' },
+        { iso: '2027-01-23', label: 'U13 start' },
+      ],
+    },
   },
   {
     id: 'houston-presidents-day',
@@ -98,6 +116,7 @@ export const TOURNAMENTS = [
       '$2,400/team (up to 12 players, $200/extra).',
       'Titans confirmed slot (27+ sign-ups, finalizing roster by Dec 31).',
     ],
+    calendar: { kind: 'spans', spans: [['2027-02-13', '2027-02-15']] },
   },
   {
     id: 'hypl-spring-super',
@@ -115,6 +134,7 @@ export const TOURNAMENTS = [
       'Overlaps potential NCCA Winter T20 games Feb 27, Feb 28, Mar 6.',
     ],
     conflictIds: ['hypl-ncca-winter'],
+    calendar: { kind: 'spans', spans: [['2027-02-27', '2027-02-28'], ['2027-03-06', '2027-03-07']] },
   },
   {
     id: 'aca-spring-u15',
@@ -129,6 +149,7 @@ export const TOURNAMENTS = [
       '40/50 overs (TBD).',
       'GST paid team deposit (Dec 22); U15 fee/details pending from Pranav.',
     ],
+    calendar: { kind: 'spans', spans: [['2027-04-02', '2027-04-05']] },
   },
   {
     id: 'amlca-memorial-day',
@@ -140,6 +161,7 @@ export const TOURNAMENTS = [
     family: true,
     status: 'amlca_tbd',
     details: ['2026 ref: Atlanta, GA.'],
+    calendar: { kind: 'spans', spans: [['2027-05-29', '2027-05-31']] },
   },
   {
     id: 'amlca-independence-day',
@@ -151,6 +173,7 @@ export const TOURNAMENTS = [
     family: true,
     status: 'amlca_tbd',
     details: ['2026 ref: Houston / Atlanta.'],
+    calendar: { kind: 'spans', spans: [['2027-07-02', '2027-07-05']] },
   },
   {
     id: 'amlca-labor-day',
@@ -162,6 +185,7 @@ export const TOURNAMENTS = [
     family: true,
     status: 'amlca_tbd',
     details: ['2026 ref: Atlanta / USAC Nationals Albany.'],
+    calendar: { kind: 'spans', spans: [['2027-09-04', '2027-09-06']] },
   },
   {
     id: 'amlca-elite-thanksgiving',
@@ -176,6 +200,7 @@ export const TOURNAMENTS = [
       '2026 ref: Houston, TX.',
       '2026 Top 8 ran Nov 21–24 before Thanksgiving, followed by NYCT Nov 26–29.',
     ],
+    calendar: { kind: 'spans', spans: [['2027-11-25', '2027-11-28']] },
   },
   {
     id: 'afcl-2027',
@@ -187,6 +212,7 @@ export const TOURNAMENTS = [
     family: false,
     status: 'potential',
     details: ['Yuvan & Varun.'],
+    calendar: { kind: 'month', month: 6 },
   },
   {
     id: 'srca-u15-england',
@@ -203,6 +229,7 @@ export const TOURNAMENTS = [
       '$1,250/player excl. airfare.',
       'Posted deadline was Dec 25, 2026 — confirm if entered.',
     ],
+    calendar: { kind: 'spans', spans: [['2027-07-25', '2027-07-30']] },
   },
 ];
 
@@ -223,6 +250,7 @@ export const TOURNAMENT_CONFLICTS = [
       { date: 'Feb 28', people: BOTH, note: 'Yuvan & Varun' },
       { date: 'Mar 6', people: ['varun'], note: 'Varun' },
     ],
+    calendar: { kind: 'days', days: ['2027-02-27', '2027-02-28', '2027-03-06'] },
   },
   {
     id: 'yuvan-jan-10',
@@ -235,6 +263,7 @@ export const TOURNAMENT_CONFLICTS = [
     details: [
       'Indus Conquest vs All Stars United in Milpitas AND Cheetahs Alpha vs SCCC Rhinos in Santa Clara.',
     ],
+    calendar: { kind: 'days', days: ['2027-01-10'] },
   },
 ];
 
@@ -270,6 +299,61 @@ export function defaultTournamentPlayer(profile, focusPersonId) {
   if (profile?.role === 'kid') return 'all';
   if (focusPersonId === 'yuvan' || focusPersonId === 'varun') return focusPersonId;
   return 'all';
+}
+
+export function markForItem(item) {
+  if (item.group === 'deadlines') return TOURNAMENT_MARKS.find((mark) => mark.id === 'deadline');
+  if (item.group === 'amlca') return TOURNAMENT_MARKS.find((mark) => mark.id === 'amlca');
+  if (item.group === 'watch') return TOURNAMENT_MARKS.find((mark) => mark.id === 'watch');
+  if (item.group === 'conflicts') return TOURNAMENT_MARKS.find((mark) => mark.id === 'conflict');
+  return TOURNAMENT_MARKS.find((mark) => mark.id === 'active');
+}
+
+function isoOf(y, m, d) {
+  return `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+}
+
+export function datesBetween(startISO, endISO) {
+  const out = [];
+  let [y, m, d] = startISO.split('-').map(Number);
+  while (true) {
+    const iso = isoOf(y, m, d);
+    out.push(iso);
+    if (iso === endISO) break;
+    const next = new Date(Date.UTC(y, m - 1, d + 1));
+    y = next.getUTCFullYear();
+    m = next.getUTCMonth() + 1;
+    d = next.getUTCDate();
+  }
+  return out;
+}
+
+export function itemCalendarDays(item) {
+  const calendar = item.calendar;
+  if (!calendar) return [];
+  if (calendar.kind === 'days') return [...calendar.days];
+  if (calendar.kind === 'starts') return calendar.starts.map((start) => start.iso);
+  if (calendar.kind === 'spans') return calendar.spans.flatMap(([start, end]) => datesBetween(start, end));
+  return [];
+}
+
+export function startLabelOnDay(item, iso) {
+  return item.calendar?.starts?.find((start) => start.iso === iso)?.label || '';
+}
+
+export function itemsOnCalendarDay(iso, playerId = 'all') {
+  return itemsForPlayer(tournamentCatalog(), playerId)
+    .filter((item) => itemCalendarDays(item).includes(iso));
+}
+
+export function monthNotes(month, playerId = 'all') {
+  return itemsForPlayer(tournamentCatalog(), playerId)
+    .filter((item) => item.calendar?.kind === 'month' && item.calendar.month === month);
+}
+
+export function beforeYearItems(playerId = 'all') {
+  return itemsForPlayer(tournamentCatalog(), playerId)
+    .filter((item) => item.calendar?.kind === 'before-year');
 }
 
 export function playerLabel(people, roster = []) {

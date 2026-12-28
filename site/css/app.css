@@ -622,6 +622,60 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   font-weight: 600;
 }
 .tourn-people { margin-top: 2px; }
+.tourn-prior { display: flex; flex-direction: column; gap: 8px; }
+.tourn-year {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+.tourn-month { padding: 10px 8px 12px; }
+.tourn-month .cal-title { font-size: 1.15rem; text-align: left; }
+.tourn-year-grid .cal-day,
+.tourn-day {
+  min-height: 42px;
+  border-radius: 10px;
+  padding: 2px 0 3px;
+}
+.tourn-day.is-marked { background: rgba(28, 92, 59, 0.05); }
+.tourn-day:disabled { cursor: default; }
+.tourn-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  min-height: 10px;
+  padding: 0 1px;
+}
+.tourn-bar {
+  display: block;
+  height: 4px;
+  border-radius: 0;
+}
+.tourn-bar.is-single { border-radius: 99px; margin: 0 3px; }
+.tourn-bar.is-start { border-radius: 99px 0 0 99px; margin-left: 3px; }
+.tourn-bar.is-end { border-radius: 0 99px 99px 0; margin-right: 3px; }
+.tourn-month-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+}
+.tourn-detail { scroll-margin-top: 148px; }
+@media (min-width: 700px) {
+  .tourn-year { grid-template-columns: 1fr 1fr; }
+  .tourn-year-grid .cal-day,
+  .tourn-day { min-height: 48px; }
+}
 
 .day-block { display: flex; flex-direction: column; gap: 8px; }
 .day-title { font-size: 1.15rem; }
@@ -773,6 +827,9 @@ label.btn { position: relative; display: flex; align-items: center; justify-cont
   .modules { gap: 8px; padding: 4px 8px 0; }
   .tourn-card { padding: 8px 10px; }
   .tourn-group-title { font-size: 1.05rem; }
+  .tourn-year-grid .cal-day,
+  .tourn-day { min-height: 38px; }
+  .tourn-month { padding: 8px 4px 10px; }
   .module-title, .module-head { font-size: 1.12rem; margin-bottom: 4px; }
   .module-body { gap: 6px; }
   .event, .log-card, .boost-card, .recap-card, .checkin-card, .checkin-latest, .nutrition-summary { padding: 8px 10px; }
