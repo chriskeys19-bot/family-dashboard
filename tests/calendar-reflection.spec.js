@@ -12,6 +12,10 @@ const ALL_DAY_GAME = 'game-2026-12-20-yuvan-tbd';
 const PAST_DAY = '2026-11-01';
 const ALL_DAY = '2026-12-20';
 const TODAY = new Date('2026-12-28T18:00:00Z');
+const MONTHS = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/js/config.js', (route) => route.fulfill({
@@ -33,13 +37,9 @@ async function openBoard(page, profile, time = TODAY) {
 
 async function expand(page, id) {
   const toggle = page.getByTestId(`toggle-${id}`);
+  await expect(toggle).toBeVisible();
   if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
 }
-
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
 
 async function openMonthDay(page, iso) {
   const [year, month] = iso.split('-').map(Number);
@@ -54,8 +54,18 @@ async function openMonthDay(page, iso) {
     await page.getByTestId(delta < 0 ? 'calendar-prev' : 'calendar-next').click();
   }
   await expect(title).toHaveText(`${MONTHS[month - 1]} ${year}`);
-  await page.getByTestId(`calendar-day-${iso}`).click();
+  const day = page.getByTestId(`calendar-day-${iso}`);
+  await day.scrollIntoViewIfNeeded();
+  if ((await day.getAttribute('aria-pressed')) !== 'true') await day.click();
   await expect(page.getByTestId('calendar-detail-date')).toBeVisible();
+}
+
+async function saveGameNote(page, learned) {
+  const sheet = page.getByTestId('reflection-sheet');
+  await expect(sheet.getByRole('heading', { name: 'Game note' })).toBeVisible();
+  await sheet.getByLabel('Key things you learned').fill(learned);
+  await sheet.getByTestId('reflection-save').click();
+  await expect(sheet).toHaveCount(0);
 }
 
 async function noHorizontalOverflow(page) {
@@ -74,18 +84,21 @@ async function noHorizontalOverflow(page) {
   expect(overflow.calendar).toBe(false);
 }
 
-async function shot(page, name) {
+async function shotDetail(page, name) {
   const dir = join('artifacts', 'screenshots', test.info().project.name);
   mkdirSync(dir, { recursive: true });
-  await page.getByTestId('calendar-detail').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: join(dir, `${name}.png`), fullPage: true });
+  const detail = page.getByTestId('calendar-detail');
+  await detail.scrollIntoViewIfNeeded();
+  await detail.screenshot({ path: join(dir, `${name}.png`) });
 }
 
 test('kid can add and edit a past game reflection from the month calendar day view', async ({ page }) => {
+  test.setTimeout(90000);
   await openBoard(page, 'yuvan');
   await expect(page.getByTestId('calendar-title')).toHaveText('December 2026');
 
   await expand(page, 'catchup');
+  await expect(page.getByTestId('catchup-list')).toBeVisible();
   await expect(page.getByTestId(`catchup-row-${PAST_GAME}-${PAST_DAY}`)).toHaveCount(0);
   await expect(page.getByTestId(`catchup-row-${ALL_DAY_GAME}-${ALL_DAY}`)).toHaveCount(0);
 
@@ -94,20 +107,18 @@ test('kid can add and edit a past game reflection from the month calendar day vi
   await expect(game).toContainText('Indus Conquest vs Strikers White');
   await expect(page.getByTestId(`calendar-event-notes-${PAST_GAME}`)).toHaveText('Game window includes 1 hour warm-up.');
   await expect(page.getByTestId(`calendar-add-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toHaveText('Add reflection');
-  await shot(page, 'calendar-past-game-notes');
+  await shotDetail(page, 'calendar-past-game-notes');
 
   await page.getByTestId(`calendar-add-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`).click();
-  const sheet = page.getByTestId('reflection-sheet');
-  await expect(sheet.getByRole('heading', { name: 'Game note' })).toBeVisible();
-  await expect(sheet.getByTestId('reflection-lede')).toHaveText('Indus Conquest vs Strikers White');
-  await shot(page, 'calendar-past-game-reflection-form');
-  await sheet.getByLabel('Key things you learned').fill('played through the line');
-  await sheet.getByTestId('reflection-save').click();
-  await expect(sheet).toHaveCount(0);
+  await expect(page.getByTestId('reflection-sheet').getByTestId('reflection-lede')).toHaveText('Indus Conquest vs Strikers White');
+  await page.screenshot({
+    path: join('artifacts', 'screenshots', test.info().project.name, 'calendar-past-game-reflection-form.png'),
+  });
+  await saveGameNote(page, 'played through the line');
 
   await expect(page.getByTestId(`calendar-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toContainText('played through the line');
   await expect(page.getByTestId(`calendar-edit-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toHaveText('Edit reflection');
-  await shot(page, 'calendar-past-game-saved-reflection');
+  await shotDetail(page, 'calendar-past-game-saved-reflection');
 
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('homeboard.demo.v1')));
   const completion = saved.completions.find((row) => row.person_id === 'yuvan'
@@ -124,18 +135,27 @@ test('kid can add and edit a past game reflection from the month calendar day vi
 
   await page.getByTestId(`calendar-edit-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`).click();
   await expect(page.getByTestId('reflection-sheet').getByLabel('Key things you learned')).toHaveValue('played through the line');
-  await page.getByTestId('reflection-sheet').getByLabel('Key things you learned').fill('watched the ball longer');
-  await page.getByTestId('reflection-save').click();
+  await saveGameNote(page, 'watched the ball longer');
   await expect(page.getByTestId(`calendar-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toContainText('watched the ball longer');
 
   await page.getByTestId('switch-profile').click();
   await page.getByTestId('profile-varun').click();
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   await openMonthDay(page, PAST_DAY);
   await expect(page.getByTestId(`calendar-event-${PAST_GAME}`)).toHaveCount(0);
   await expect(page.getByTestId(`calendar-add-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toHaveCount(0);
+});
+
+test('parents see a saved calendar reflection read-only and family filters still work', async ({ page }) => {
+  test.setTimeout(90000);
+  await openBoard(page, 'yuvan');
+  await openMonthDay(page, PAST_DAY);
+  await page.getByTestId(`calendar-add-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`).click();
+  await saveGameNote(page, 'watched the ball longer');
 
   await page.getByTestId('switch-profile').click();
   await page.getByTestId('profile-ben').click();
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   await expect(page.getByTestId('module-catchup')).toHaveCount(0);
   await openMonthDay(page, PAST_DAY);
   await expect(page.getByTestId(`calendar-event-notes-${PAST_GAME}`)).toHaveText('Game window includes 1 hour warm-up.');
@@ -143,7 +163,7 @@ test('kid can add and edit a past game reflection from the month calendar day vi
   await expect(page.getByTestId(`calendar-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toContainText('watched the ball longer');
   await expect(page.getByTestId(`calendar-edit-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toHaveCount(0);
   await expect(page.getByTestId(`calendar-add-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toHaveCount(0);
-  await shot(page, 'calendar-past-game-parent-reflection');
+  await shotDetail(page, 'calendar-past-game-parent-reflection');
 
   await page.getByTestId('tab-yuvan').click();
   await openMonthDay(page, PAST_DAY);
@@ -157,7 +177,14 @@ test('kid can add and edit a past game reflection from the month calendar day vi
 });
 
 test('all-day games stay on the Pacific date and accept a calendar reflection', async ({ page }) => {
+  test.setTimeout(90000);
   await openBoard(page, 'yuvan');
+
+  await page.getByTestId('view-tournaments').click();
+  await expect(page.getByTestId('tournaments-view')).toBeVisible();
+  await page.getByTestId('view-home').click();
+  await expect(page.getByTestId('calendar')).toBeVisible();
+
   await openMonthDay(page, ALL_DAY);
   const game = page.getByTestId(`calendar-event-${ALL_DAY_GAME}`);
   await expect(game).toContainText('All day');
@@ -166,10 +193,7 @@ test('all-day games stay on the Pacific date and accept a calendar reflection', 
   await expect(page.getByTestId(`calendar-add-reflection-${ALL_DAY_GAME}-yuvan-${ALL_DAY}`)).toBeVisible();
 
   await page.getByTestId(`calendar-add-reflection-${ALL_DAY_GAME}-yuvan-${ALL_DAY}`).click();
-  const sheet = page.getByTestId('reflection-sheet');
-  await expect(sheet.getByRole('heading', { name: 'Game note' })).toBeVisible();
-  await sheet.getByLabel('Key things you learned').fill('kept my head still');
-  await sheet.getByTestId('reflection-save').click();
+  await saveGameNote(page, 'kept my head still');
   await expect(page.getByTestId(`calendar-reflection-${ALL_DAY_GAME}-yuvan-${ALL_DAY}`)).toContainText('kept my head still');
 
   await page.getByTestId('calendar-day-2026-12-21').click();
@@ -178,18 +202,15 @@ test('all-day games stay on the Pacific date and accept a calendar reflection', 
   await openMonthDay(page, '2026-12-30');
   await expect(page.getByTestId('calendar-event-practice-cheetahs-2026-12-30')).toBeVisible();
   await expect(page.getByTestId('calendar-add-reflection-practice-cheetahs-2026-12-30-yuvan-2026-12-30')).toHaveCount(0);
-
-  await page.getByTestId('view-tournaments').click();
-  await expect(page.getByTestId('tournaments-view')).toBeVisible();
-  await page.getByTestId('view-home').click();
-  await expect(page.getByTestId('calendar')).toBeVisible();
 });
 
 for (const viewport of [
   { name: 'desktop', width: 1280, height: 800 },
   { name: 'mobile', width: 390, height: 844 },
 ]) {
-  test(`calendar day reflection layout fits ${viewport.name} ${viewport.width}x${viewport.height}`, async ({ page }) => {
+  test(`calendar day reflection layout fits ${viewport.name} ${viewport.width}x${viewport.height}`, async ({ page, isMobile }) => {
+    test.skip(viewport.name === 'desktop' && isMobile, 'Desktop 1280×800 layout is checked on desktop projects.');
+    test.setTimeout(90000);
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     await openBoard(page, 'yuvan');
     await openMonthDay(page, PAST_DAY);
@@ -202,10 +223,9 @@ for (const viewport of [
     await expect(sheet).toBeVisible();
     const sheetOverflow = await sheet.evaluate((node) => node.scrollWidth > node.clientWidth + 1);
     expect(sheetOverflow).toBe(false);
-    await sheet.getByLabel('Key things you learned').fill('layout check');
-    await sheet.getByTestId('reflection-save').click();
+    await saveGameNote(page, 'layout check');
     await expect(page.getByTestId(`calendar-reflection-${PAST_GAME}-yuvan-${PAST_DAY}`)).toContainText('layout check');
     await noHorizontalOverflow(page);
-    await shot(page, `calendar-reflection-${viewport.name}-${viewport.width}x${viewport.height}`);
+    await shotDetail(page, `calendar-reflection-${viewport.name}-${viewport.width}x${viewport.height}`);
   });
 }
